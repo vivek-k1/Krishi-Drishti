@@ -1,0 +1,12 @@
+.env
+backend/.env
+frontend/.env.local
+frontend/node_modules
+frontend/.next
+frontend/tsconfig.tsbuildinfo
+backend/.venv
+**/__pycache__/
+**/.pytest_cache/
+**/*.pyc
+.DS_Store
+debug.log

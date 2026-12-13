@@ -1,0 +1,35 @@
+---
+description: Soft photographic agronomy design for KrishiDrishti, matching the light leaf-dashboard direction
+globs: frontend/**/*.{tsx,ts,css}
+alwaysApply: true
+---
+
+# KrishiDrishti Design System
+
+Light, airy, photographic. A large leaf is the visual center. White cards float on a pale field with soft shadows. Leaf green is the accent. Readable type stays dark on white. No login wall.
+
+## Allowed
+
+- Soft leaf-green rings and washes (`#8ED44A` to `#C6F58A`).
+- White cards at about 24px radius, light shadow, optional `backdrop-blur`.
+- Real photographs of leaves, moss, soil, and rice.
+- Large display headlines on the plot view.
+- Pill navigation.
+
+## Still forbidden
+
+- Dark cyber styling, purple, cyan, or indigo gradients.
+- Sparkle or wand icons, pulsing dots, and unlabelled charts.
+- Invented agronomic numbers. Photographs decorate; engines supply the figures.
+
+## Colour
+
+| Role | Token |
+|---|---|
+| Canvas | `#F3F6F1` |
+| Card | white, soft shadow |
+| Text | `#1A1F1C` / secondary `#5E6B63` |
+| Leaf | `#7ED321` / deep `#1F7A32` |
+| Action | `#1B4332` |
+
+Quantities (ha, kg, ₹, pH, probabilities) use `JetBrains Mono` and tabular numbers. Farmer controls stay at least 48×48 px. Lucide icons use `strokeWidth={1.5}`.

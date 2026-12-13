@@ -1,0 +1,69 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  background: #f3f6f1;
+  color: #1a1f1c;
+}
+
+body {
+  font-feature-settings: "ss01" on;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.03em;
+}
+
+.num {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.field-stage {
+  background:
+    radial-gradient(ellipse at 50% -10%, #ffffff 0%, rgba(243, 246, 241, 0.92) 46%, rgba(226, 236, 214, 0.9) 100%);
+}
+
+.field-stage::before {
+  content: "";
+  position: fixed;
+  inset: auto 0 0 0;
+  height: 340px;
+  background: url("/photos/branch.jpg") center 30% / cover no-repeat;
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.72), transparent 78%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.field:focus {
+  border-color: #1f7a32;
+  outline: none;
+}
+
+input[type="range"] {
+  accent-color: #1f7a32;
+  width: 100%;
+  height: 28px;
+  cursor: pointer;
+}
+
+.kisan input[type="range"] {
+  height: 48px;
+}
+
+.map-shell .maplibregl-ctrl-attrib {
+  font-size: 11px;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.leaf-photo {
+  mask-image: radial-gradient(ellipse at center, #000 58%, transparent 78%);
+}
