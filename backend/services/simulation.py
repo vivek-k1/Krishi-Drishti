@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from engines.crop_contingency_engine import MSP, recommend_crop_contingency
 from engines.fao56_irrigation_engine import compute_fao56_irrigation
 from engines.fertilizer_stcr_engine import compute_stcr_fertilizer, sample_dhanbad_shc
-from engines.harvest_ev_engine import build_phenology, evaluate_harvest_ev
+from engines.harvest_ev_engine import build_phenology, evaluate_harvest_ev, logistics_checklist
 from engines.cibrc_pest_engine import surveillance
 from engines.toposequence_engine import classify_toposequence
 from engines.units import KATTHA_SQFT, convert_area, to_hectares
@@ -125,7 +125,7 @@ def _kattha_chart(area_value: float, area_unit: str, laggi: str | None) -> dict:
     }
 
 
-CROPS = {"rice", "wheat", "maize", "mustard", "lentil", "potato", "ragi", "urad", "pigeonpea", "niger", "gram"}
+CROPS = {"rice", "wheat", "maize", "mustard", "lentil", "potato", "ragi", "urad", "pigeonpea", "niger", "gram", "horsegram", "soybean", "sorghum", "moong"}
 
 HI_TITLE = {
     "washout_hold": "वॉशआउट रोक",
@@ -300,7 +300,7 @@ def build_simulation(body: dict | None = None) -> dict:
     start_das, sowing_iso, das_note = _start_das(request.get("sowing_date"), crop)
     live_rain_p = float((weather.get("risk") or {}).get("p_24h_ge_15") or 0)
     irrigation = compute_fao56_irrigation(
-        crop=crop if crop in CROPS else "rice",
+        crop=crop,
         land_class=land,
         daily=_daily_weather(weather["hourly"]),
         start_das=start_das,
@@ -318,18 +318,42 @@ def build_simulation(body: dict | None = None) -> dict:
     elif reference:
         quintals, price, worked = 27, mandi_price, False
     else:
-        price = mandi_price if mandi_price is not None else MSP.get(PRICE_KEY.get(crop, "paddy_common"), 2441)
         quintals = max(0.1, float(contingency["target_yield_q_ha"]) * float(area_ha))
         worked = False
+        if mandi_price is not None:
+            price = mandi_price
+        else:
+            key = PRICE_KEY.get(crop)
+            price = MSP[key] if key and key in MSP else None
     if sowing_iso:
         sown = date.fromisoformat(sowing_iso)
         for split in fertilizer["splits"]:
             split["calendar_date"] = (sown + timedelta(days=int(split["dat"]))).isoformat()
-    harvest = evaluate_harvest_ev(quintals=quintals, price_per_qtl=price, storm_probability=storm, crop=crop)
-    harvest["worked_example"] = worked
-    harvest["price_source"] = "worked_example_msp" if worked else ("farmer_mandi" if mandi_price is not None else "msp_table")
-    harvest["price_per_qtl"] = price
-    phenology = build_phenology(crop if crop in {"rice", "wheat", "maize", "mustard", "lentil", "potato"} else "rice", cloud_fraction=float(weather.get("cloud_fraction_5d") or 0))
+    if price is None:
+        harvest = {
+            "crop": crop,
+            "quintals": quintals,
+            "price_per_qtl": None,
+            "worked_example": False,
+            "price_source": "no_msp_row",
+            "note": f"No MSP row is loaded for {crop}. The paddy price is not used in its place.",
+            "gross_inr": None,
+            "storm_probability": storm,
+            "ev_now_inr": None,
+            "ev_wait_inr": None,
+            "protected_inr": None,
+            "protected_pct": None,
+            "breakeven_pct": None,
+            "decision": None,
+            "curve": [],
+            "checklist": logistics_checklist("safe storage moisture for the crop", crop),
+        }
+    else:
+        harvest = evaluate_harvest_ev(quintals=quintals, price_per_qtl=price, storm_probability=storm, crop=crop)
+        harvest["worked_example"] = worked
+        harvest["price_source"] = "worked_example_msp" if worked else ("farmer_mandi" if mandi_price is not None else "msp_table")
+        harvest["price_per_qtl"] = price
+    phenology = build_phenology(crop, cloud_fraction=float(weather.get("cloud_fraction_5d") or 0))
     pests = surveillance(_pest_weather(weather["hourly"]), crop=crop, excess_n=fertilizer["n_was_capped"], stagnant_water=land == "Don")
     counts = {"GREEN": 0, "AMBER": 0, "RED": 0}
     for hour in spray:

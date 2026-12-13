@@ -130,6 +130,23 @@ def compute_fao56_irrigation(
     awd: bool = False,
     p_rain_15mm_48h: float = 0.2,
 ) -> dict:
+    if crop not in FAO56_TABLE12:
+        return {
+            "crop": crop,
+            "land_class": land_class,
+            "withheld": True,
+            "kc_note": f"FAO-56 Table 12 in this app has no {crop} row. Rice coefficients are not used in its place.",
+            "kc_table": None,
+            "series": [],
+            "next": None,
+            "taw_mm": None,
+            "raw_mm": None,
+            "raw70_mm": None,
+            "awd": False,
+            "p_rain_15mm_48h": p_rain_15mm_48h,
+            "irrigation_applied_mm": 0,
+            "pump_pauses": 0,
+        }
     spec = crop_coefficients(crop)
     soil = SOIL_WATER.get(land_class, SOIL_WATER["Baid"])
     taw = total_available_water(soil["theta_fc"], soil["theta_wp"], spec["zr_m"])

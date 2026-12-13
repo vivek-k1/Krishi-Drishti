@@ -16,10 +16,12 @@ export function SimulatorBar({
   plot,
   lang,
   onChange,
+  hideIdentity = false,
 }: {
   plot: PlotInput;
   lang: Lang;
   onChange: (patch: Partial<PlotInput>) => void;
+  hideIdentity?: boolean;
 }) {
   const landId =
     plot.area_unit === "hectare"
@@ -33,6 +35,7 @@ export function SimulatorBar({
             : "dismil";
   return (
     <section className="mb-4 rounded-lg border border-line bg-white px-4 py-3 shadow-none">
+      {hideIdentity ? null : (
       <div className="grid gap-3 md:grid-cols-3">
         <label className="text-[11px] font-medium text-muted">
           {tx(lang, "Zone", "क्षेत्र")}
@@ -58,10 +61,12 @@ export function SimulatorBar({
           />
         </label>
       </div>
-      <div className="mt-3 grid gap-3 md:grid-cols-5">
+      )}
+      <div className={`${hideIdentity ? "" : "mt-3 "}grid gap-3 md:grid-cols-5`}>
         <Slider label={tx(lang, "Onset delay", "विलंब")} value={plot.onset_delay_weeks} min={0} max={8} step={1} suffix=" wk" onChange={(value) => onChange({ onset_delay_weeks: value })} />
         <Slider label={tx(lang, "Storm", "तूफान")} value={Math.round(plot.storm_probability * 100)} min={0} max={100} step={1} suffix="%" onChange={(value) => onChange({ storm_probability: value / 100 })} />
         <Slider label="pH" value={plot.soil_ph} min={4.2} max={7.8} step={0.1} suffix="" onChange={(value) => onChange({ soil_ph: Math.round(value * 10) / 10 })} />
+        {hideIdentity ? null : (
         <label className="text-[11px] font-medium text-muted">
           {tx(lang, "Land", "भूमि")}
           <select className={field} value={plot.toposequence} onChange={(event) => onChange({ toposequence: event.target.value as PlotInput["toposequence"] })}>
@@ -70,6 +75,7 @@ export function SimulatorBar({
             <option value="Don">Don</option>
           </select>
         </label>
+        )}
         <label className="text-[11px] font-medium text-muted">
           {tx(lang, "Area", "क्षेत्रफल")}
           <select

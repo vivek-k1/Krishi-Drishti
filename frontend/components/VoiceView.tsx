@@ -175,7 +175,7 @@ export function VoiceView({
                 <Legend />
                 <Bar dataKey="Voice" stackId="a" fill="#14452F" />
                 <Bar dataKey="WhatsApp" stackId="a" fill="#9A5B13" />
-                <Bar dataKey="Claude" stackId="a" fill="#1D4ED8" />
+                <Bar dataKey="Claude" stackId="a" fill="#1F7A32" />
                 <Bar dataKey="Infra" stackId="a" fill="#64726A" />
               </BarChart>
             </ResponsiveContainer>

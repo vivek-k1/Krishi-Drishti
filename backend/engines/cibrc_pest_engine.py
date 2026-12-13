@@ -104,43 +104,55 @@ def surveillance(weather: dict, crop: str, excess_n: bool = False, stagnant_wate
     leaf_wet_h = float(weather.get("leaf_wetness_h", 0))
     humid_hours = float(weather.get("humid_hours_rh80", leaf_wet_h))
     alerts = []
-
-    blast = 20 <= night <= 26 and rh > 90 and leaf_wet_h > 10 and crop in {"rice", "paddy", "basmati"}
-    alerts.append(
-        {
-            "pest": "Rice blast",
-            "risk": "HIGH" if blast else "LOW",
-            "rule": "Night 20–26°C, RH above 90%, leaf wetness above 10 h",
-            "ipm": IPM["rice_blast"],
-        }
-    )
-    bph = 27 <= night <= 33 and rh >= 80 and stagnant_water and excess_n and crop in {"rice", "paddy", "basmati"}
-    alerts.append(
-        {
-            "pest": "Brown planthopper",
-            "risk": "HIGH" if bph else "LOW",
-            "rule": "27–33°C, high RH, stagnant water, and excess nitrogen",
-            "ipm": IPM["bph"],
-        }
-    )
-    rust = 10 <= night <= 15 and rh >= 85 and crop == "wheat"
-    alerts.append(
-        {
-            "pest": "Wheat yellow rust",
-            "risk": "HIGH" if rust else "LOW",
-            "rule": "10–15°C and night RH 85–100%",
-            "ipm": IPM["yellow_rust"],
-        }
-    )
-    blight = 10 <= night <= 20 and rh >= 80 and humid_hours >= 18 and crop in {"potato", "tomato"}
-    alerts.append(
-        {
-            "pest": "Potato/tomato late blight",
-            "risk": "HIGH" if blight else "LOW",
-            "rule": "Indo-Blightcast: 10–20°C and RH at least 80% for at least 18 h",
-            "ipm": IPM["late_blight"],
-        }
-    )
+    rice = crop in {"rice", "paddy", "basmati"}
+    if rice:
+        blast = 20 <= night <= 26 and rh > 90 and leaf_wet_h > 10
+        alerts.append(
+            {
+                "pest": "Rice blast",
+                "risk": "HIGH" if blast else "LOW",
+                "rule": "Night 20–26°C, RH above 90%, leaf wetness above 10 h",
+                "ipm": IPM["rice_blast"],
+            }
+        )
+        bph = 27 <= night <= 33 and rh >= 80 and stagnant_water and excess_n
+        alerts.append(
+            {
+                "pest": "Brown planthopper",
+                "risk": "HIGH" if bph else "LOW",
+                "rule": "27–33°C, high RH, stagnant water, and excess nitrogen",
+                "ipm": IPM["bph"],
+            }
+        )
+    elif crop == "wheat":
+        rust = 10 <= night <= 15 and rh >= 85
+        alerts.append(
+            {
+                "pest": "Wheat yellow rust",
+                "risk": "HIGH" if rust else "LOW",
+                "rule": "10–15°C and night RH 85–100%",
+                "ipm": IPM["yellow_rust"],
+            }
+        )
+    elif crop in {"potato", "tomato"}:
+        blight = 10 <= night <= 20 and rh >= 80 and humid_hours >= 18
+        alerts.append(
+            {
+                "pest": "Potato/tomato late blight",
+                "risk": "HIGH" if blight else "LOW",
+                "rule": "Indo-Blightcast: 10–20°C and RH at least 80% for at least 18 h",
+                "ipm": IPM["late_blight"],
+            }
+        )
+    else:
+        alerts.append(
+            {
+                "pest": f"No named rule for {crop}",
+                "risk": "LOW",
+                "rule": "Rice blast, brown planthopper, wheat rust, and late blight are not scored for this crop.",
+                "ipm": IPM["general"],
+            }
+        )
     return {"alerts": alerts, "highest": next((a for a in alerts if a["risk"] == "HIGH"), alerts[0])}
 
 

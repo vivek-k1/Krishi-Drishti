@@ -425,6 +425,9 @@ def _primary_crop(cell: dict) -> str:
         "wheat": "wheat",
         "maize": "maize",
         "gram": "gram",
+        "soybean": "soybean",
+        "sorghum": "sorghum",
+        "horsegram": "horsegram",
     }
     # Prefer the staple with the larger area share.
     best = max(parts, key=lambda part: _fraction(part["fraction"]))

@@ -26,6 +26,7 @@ export function Workbench() {
   const [queued, setQueued] = useState(0);
   const [telemetry, setTelemetry] = useState<any>(null);
   const [ready, setReady] = useState(false);
+  const [kept, setKept] = useState<any>(null);
 
   useEffect(() => {
     loadPlot<PlotInput>()
@@ -97,6 +98,9 @@ export function Workbench() {
           if (next === "kisan" && !["overview", "fertilizer", "voice"].includes(view)) setView("overview");
         }}
         onLang={setLang}
+        online={online}
+        queued={queued}
+        telemetry={telemetry}
       />
       <div className="relative z-10">
         <main className="mx-auto min-w-0 max-w-[1180px] px-4 pb-16 lg:px-6">
@@ -113,6 +117,10 @@ export function Workbench() {
               onSpeak={() => setView("voice")}
               plot={plot}
               onChange={(patch) => setPlot((prev) => ({ ...prev, ...patch }))}
+              onReset={() => setPlot(defaultPlot())}
+              kept={kept}
+              onKeep={() => setKept(data)}
+              onClearKeep={() => setKept(null)}
             />
           ) : null}
           {data && view === "topo" ? (

@@ -21,12 +21,16 @@ export function FertilizerView({
 }) {
   const [note, setNote] = useState("");
   const fert = data.fertilizer;
-  const dap = Object.fromEntries(fert.dap_plan.lines.map((line: any) => [line.product, line]));
-  const ssp = Object.fromEntries(fert.ssp_plan.lines.map((line: any) => [line.product, line]));
-  const costRows = [
-    { plan: "DAP", Urea: dap["Neem-coated urea"].cost_inr, Phosphate: dap["DAP 18-46-0"].cost_inr, MOP: dap.MOP.cost_inr },
-    { plan: "SSP", Urea: ssp["Neem-coated urea"].cost_inr, Phosphate: ssp["SSP 0-16-0"].cost_inr, MOP: ssp.MOP.cost_inr },
-  ];
+  const showBags = Boolean(fert.bags_due) && fert.dap_plan.lines.length > 0;
+  const coverage = (lang === "hi" ? fert.coverage_note_hi : fert.coverage_note) || fert.coverage_note || "";
+  const dap = showBags ? Object.fromEntries(fert.dap_plan.lines.map((line: any) => [line.product, line])) : {};
+  const ssp = showBags ? Object.fromEntries(fert.ssp_plan.lines.map((line: any) => [line.product, line])) : {};
+  const costRows = showBags
+    ? [
+        { plan: "DAP", Urea: dap["Neem-coated urea"].cost_inr, Phosphate: dap["DAP 18-46-0"].cost_inr, MOP: dap.MOP.cost_inr },
+        { plan: "SSP", Urea: ssp["Neem-coated urea"].cost_inr, Phosphate: ssp["SSP 0-16-0"].cost_inr, MOP: ssp.MOP.cost_inr },
+      ]
+    : [];
   async function onFile(file: File) {
     const parsed = await parseShc(file);
     setNote(parsed.source === "claude-sonnet-5-5" ? "Sonnet 5.5 read the card. Bounds were checked in Python." : parsed.note || parsed.error || parsed.source);
@@ -55,7 +59,13 @@ export function FertilizerView({
         {note ? <p className="mt-2 text-xs text-muted">{note}</p> : null}
         {mode === "kisan" ? (
           <p className="mt-3 text-sm">
-            DAP <Num>{inr(fert.dap_plan.total_inr)}</Num> · SSP <Num>{inr(fert.ssp_plan.total_inr)}</Num>
+            {showBags ? (
+              <>
+                DAP <Num>{inr(fert.dap_plan.total_inr)}</Num> · SSP <Num>{inr(fert.ssp_plan.total_inr)}</Num>
+              </>
+            ) : (
+              coverage
+            )}
             {fert.lime.required ? ` · ${tx(lang, "furrow lime", "नाली में चूना")} ${fert.lime.bags_50kg}` : ""}
           </p>
         ) : null}
@@ -63,6 +73,8 @@ export function FertilizerView({
       {mode === "agronomist" ? (
         <>
           <Panel title={tx(lang, "Bags", "बोरियाँ")}>
+            {showBags ? (
+            <>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={costRows}>
@@ -72,7 +84,7 @@ export function FertilizerView({
                   <Tooltip contentStyle={tipStyle} />
                   <Bar dataKey="Urea" stackId="a" fill="#14452F" />
                   <Bar dataKey="Phosphate" stackId="a" fill="#9A5B13" />
-                  <Bar dataKey="MOP" stackId="a" fill="#1D4ED8" />
+                  <Bar dataKey="MOP" stackId="a" fill="#5E6B63" />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -82,9 +94,20 @@ export function FertilizerView({
             </div>
             <p className="mt-3 text-sm text-secondary">
               SSP costs <Num>{inr(fert.ssp_extra_inr)}</Num> more and adds <Num>{fert.ssp_plan.sulphur_kg} kg S</Num> and <Num>{fert.ssp_plan.calcium_kg} kg Ca</Num>.
-              Furrow lime <Num>{fert.lime.bags_50kg}</Num> bags. Borax <Num>{fert.boron.borax_kg} kg</Num>.
-              Plot N:P2O5:K2O <Num>{fert.plot_npk_ratio.n} : {fert.plot_npk_ratio.p2o5} : 1</Num>.
+              {tx(lang, "Furrow lime", "नाली में चूना")} <Num>{fert.lime.bags_50kg}</Num> {tx(lang, "bags, from the soil card.", "बोरी, मिट्टी कार्ड से।")} {tx(lang, "Borax", "बोरेक्स")} <Num>{fert.boron.borax_kg} kg</Num>.
+              {fert.plot_npk_ratio ? (
+                <> Plot N:P2O5:K2O <Num>{fert.plot_npk_ratio.n} : {fert.plot_npk_ratio.p2o5} : 1</Num>.</>
+              ) : null}
             </p>
+            </>
+            ) : (
+              <p className="text-sm leading-6 text-secondary">{coverage}</p>
+            )}
+            {!showBags ? (
+              <p className="mt-3 text-sm text-secondary">
+                {tx(lang, "Furrow lime", "नाली में चूना")} <Num>{fert.lime.bags_50kg}</Num> {tx(lang, "bags. Borax", "बोरी। बोरेक्स")} <Num>{fert.boron.borax_kg} kg</Num>. {tx(lang, "Both follow the soil card.", "दोनों मिट्टी कार्ड से हैं।")}
+              </p>
+            ) : null}
           </Panel>
           <Panel title={tx(lang, "Kattha laggi", "कट्ठा लग्गी")}>
             <div className="h-56">
@@ -105,6 +128,7 @@ export function FertilizerView({
         </>
       ) : null}
       <Panel title={tx(lang, "Splits", "किस्तें")}>
+        {fert.splits.length === 0 ? <p className="text-sm text-secondary">{coverage}</p> : null}
         <div className="grid gap-4 border-t border-line pt-3 md:grid-cols-3">
           {fert.splits.map((split: any) => (
             <article key={split.stage}>

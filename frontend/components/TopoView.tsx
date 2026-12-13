@@ -15,7 +15,7 @@ export function TopoView({
   data: any;
   lang: Lang;
   mode: Mode;
-  onSelect: (patch: { toposequence: "Tanr" | "Baid" | "Don"; onset_delay_weeks: number; early_withdrawal: boolean; crop_override: string }) => void;
+  onSelect: (patch: { toposequence: "Tanr" | "Baid" | "Don"; onset_delay_weeks: number; early_withdrawal: boolean; crop_override: string | null }) => void;
 }) {
   const catena = data.toposequence.catena;
   const active = data.toposequence.jharkhand_name;
@@ -44,7 +44,7 @@ export function TopoView({
               <Legend />
               <Bar dataKey="sand_pct" name="Sand %" fill="#9A5B13" />
               <Bar dataKey="clay_pct" name="Clay %" fill="#14452F" />
-              <Line yAxisId="right" dataKey="pawc_pct" name="PAWC %" stroke="#0369A1" strokeWidth={2} dot />
+              <Line yAxisId="right" dataKey="pawc_pct" name="PAWC %" stroke="#1F7A32" strokeWidth={2} dot />
               <Line yAxisId="right" dataKey="mean_ph" name="pH" stroke="#B45309" strokeWidth={2} dot />
             </ComposedChart>
           </ResponsiveContainer>
@@ -103,7 +103,7 @@ export function TopoView({
                             toposequence: land as "Tanr" | "Baid" | "Don",
                             onset_delay_weeks: row.onset_delay_weeks,
                             early_withdrawal: row.early_withdrawal,
-                            crop_override: cell.primary_crop,
+                            crop_override: cell.primary_crop === "rice" ? null : cell.primary_crop,
                           })}
                         >
                           <div>{cell.system}</div>

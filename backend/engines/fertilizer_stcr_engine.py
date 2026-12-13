@@ -85,6 +85,77 @@ def _nutrient(coeff: tuple[Decimal, Decimal, Decimal], target_q_ha: Decimal, soi
     return a * target_q_ha - b * soil - c * organic
 
 
+def _splits(crop_key: str, bags_due: bool) -> list[dict]:
+    if not bags_due:
+        return [
+            {
+                "stage": "No nitrogen split",
+                "dat": 0,
+                "n_fraction": 0,
+                "also": "The soil test covers this target, so nitrogen is not staged.",
+            }
+        ]
+    if crop_key == "wheat":
+        return [
+            {"stage": "Basal", "dat": 0, "n_fraction": 0.50, "also": "Full P2O5 and K2O"},
+            {"stage": "Crown-root initiation", "dat": 21, "n_fraction": 0.25, "also": "Weather-gate this topdressing"},
+            {"stage": "Late tillering", "dat": 45, "n_fraction": 0.25, "also": "Weather-gate this topdressing"},
+        ]
+    if crop_key == "maize":
+        return [
+            {"stage": "Basal", "dat": 0, "n_fraction": 0.33, "also": "Full P2O5 and K2O"},
+            {"stage": "Knee high", "dat": 25, "n_fraction": 0.33, "also": "Weather-gate this topdressing"},
+            {"stage": "Tasseling", "dat": 45, "n_fraction": 0.34, "also": "Weather-gate this topdressing"},
+        ]
+    if crop_key in {"pigeonpea", "urad", "moong", "lentil", "gram", "horsegram"}:
+        return [
+            {"stage": "Basal", "dat": 0, "n_fraction": 1.0, "also": "Starter nitrogen with full P2O5 and K2O at sowing."},
+        ]
+    if crop_key in {"niger", "mustard"}:
+        return [
+            {"stage": "Basal", "dat": 0, "n_fraction": 0.50, "also": "Full P2O5 and K2O"},
+            {"stage": "Flowering", "dat": 30, "n_fraction": 0.50, "also": "Weather-gate this topdressing"},
+        ]
+    if crop_key == "rice":
+        return [
+            {"stage": "Basal", "dat": 0, "n_fraction": 0.50, "also": "Full P2O5 and K2O"},
+            {"stage": "Active tillering", "dat": 25, "n_fraction": 0.25, "also": "Weather-gate this topdressing"},
+            {"stage": "Panicle initiation", "dat": 50, "n_fraction": 0.25, "also": "Weather-gate this topdressing"},
+        ]
+    return [{"stage": "Basal", "dat": 0, "n_fraction": 1.0, "also": "Full dose at sowing."}]
+
+
+def _lime_and_boron(shc: dict, area_ha: Decimal) -> tuple[dict, dict]:
+    ph = D(str(shc["ph"]))
+    lime = ph <= D("5.5")
+    lime_kg = (D("400") * area_ha) if lime else D("0")
+    lime_bags = lime_kg / OTHER_BAG_KG
+    boron = D(str(shc.get("b", 1)))
+    if boron < D("0.30"):
+        b_rate = D("1.5")
+    elif boron < D("0.50"):
+        b_rate = D("1.0")
+    else:
+        b_rate = D("0")
+    borax_kg = (b_rate / BORAX_B) * area_ha if b_rate else D("0")
+    lime_row = {
+        "required": lime,
+        "source": "soil_card",
+        "placement": "BAU Ranchi furrow lime, 4.0 q/ha in the seed furrow at sowing",
+        "q_per_ha": 4.0 if lime else 0,
+        "bags_50kg": _dec(lime_bags, "0.01"),
+        "kg": _dec(lime_kg, "0.1"),
+    }
+    boron_row = {
+        "required": b_rate > 0,
+        "source": "soil_card",
+        "b_kg_ha": float(b_rate),
+        "borax_kg": _dec(borax_kg, "0.1"),
+        "note": "Borax at 10.5% B" if b_rate else "Soil boron is at or above 0.50 mg/kg",
+    }
+    return lime_row, boron_row
+
+
 def compute_stcr_fertilizer(
     area_value: float,
     area_unit: str,
@@ -100,9 +171,41 @@ def compute_stcr_fertilizer(
     governing_laggi: str = "6-haath",
 ) -> dict:
     crop_key = crop.strip().lower()
-    eq = EQUATIONS.get(crop_key, EQUATIONS["rice"])
     area_ha = to_hectares(area_value, area_unit, laggi)
     area_meta = convert_area(area_value, area_unit, laggi, governing_laggi)
+    lime_row, boron_row = _lime_and_boron(shc, area_ha)
+    if crop_key not in EQUATIONS:
+        note = (
+            f"No STCR equation is loaded for {crop_key}. Urea, DAP, SSP, and MOP bags are withheld. "
+            "The rice equation is not used in their place. Lime and boron still follow the soil card."
+        )
+        note_hi = "इस फसल का एसटीसीआर समीकरण नहीं है। यूरिया, डीएपी, एसएसपी और एमओपी की बोरियाँ नहीं दिखाई जातीं। धान का समीकरण नहीं लगाया गया। चूना और बोरॉन मिट्टी कार्ड से हैं।"
+        return {
+            "crop": crop_key,
+            "stcr_applied": False,
+            "bags_due": False,
+            "coverage_note": note,
+            "coverage_note_hi": note_hi,
+            "coverage_short": f"No bag count for {crop_key}.",
+            "coverage_short_hi": "इस फसल की बोरी नहीं दिखाई जाती।",
+            "target_yield_q_ha": float(target_yield_q_ha),
+            "area": area_meta,
+            "nutrients_kg_ha": {"n": None, "p2o5": None, "k2o": None},
+            "nutrients_kg_plot": {"n": None, "p2o5": None, "k2o": None},
+            "n_cap_kg_ha": None,
+            "n_was_capped": False,
+            "compare_dap_ssp": False,
+            "dap_plan": {"lines": [], "n_credit_from_dap_kg": 0, "total_inr": None},
+            "ssp_plan": {"lines": [], "sulphur_kg": 0, "calcium_kg": 0, "total_inr": None},
+            "ssp_extra_inr": None,
+            "lime": lime_row,
+            "boron": boron_row,
+            "plot_npk_ratio": None,
+            "national_npk_skew": NATIONAL_NPK_SKEW,
+            "prices_inr": {"urea_45kg": 266.50, "dap_50kg": 1350, "ssp_50kg": 480, "mop_50kg": 1700, "npk_12_32_16_bag_kg": 50},
+            "splits": [],
+        }
+    eq = EQUATIONS[crop_key]
 
     T = D(str(target_yield_q_ha))
     sn, sp, sk = D(str(shc["n"])), D(str(shc["p"])), D(str(shc["k"]))
@@ -141,20 +244,6 @@ def compute_stcr_fertilizer(
     cost_dap = urea_cost_dap + dap_cost + mop_cost
     cost_ssp = urea_cost_ssp + ssp_cost + mop_cost
 
-    ph = D(str(shc["ph"]))
-    lime = ph <= D("5.5")
-    lime_kg = (D("400") * area_ha) if lime else D("0")  # 4.0 q/ha furrow
-    lime_bags = lime_kg / OTHER_BAG_KG
-
-    boron = D(str(shc.get("b", 1)))
-    if boron < D("0.30"):
-        b_rate = D("1.5")
-    elif boron < D("0.50"):
-        b_rate = D("1.0")
-    else:
-        b_rate = D("0")
-    borax_kg = (b_rate / BORAX_B) * area_ha if b_rate else D("0")
-
     sulphur = D(str(shc.get("s", 20)))
     compare_ssp = sulphur < D("10") or crop_key in OILSEEDS_PULSES
 
@@ -171,9 +260,33 @@ def compute_stcr_fertilizer(
 
     # Purchase suggestion rounds half up for the count shown beside the exact pro-rata bags.
     # Statutory cost uses exact kilograms so the worked case stays on ₹4,028 / ₹4,209.
+    bags_due = (n_kg + p_kg + k_kg) > D("0.05")
+    if bags_due:
+        note = ""
+        note_hi = ""
+        short = ""
+        short_hi = ""
+    else:
+        note = (
+            f"The {crop_key} target of {float(T)} q/ha is already covered by this soil test "
+            f"(N {shc['n']}, P {shc['p']}, K {shc['k']} kg/ha). No urea, DAP, SSP, or MOP bag is due. "
+            "Lime and boron below are soil-card corrections, not a crop dose."
+        )
+        note_hi = (
+            f"{crop_key} का लक्ष्य {float(T)} क्विंटल/हेक्टेयर इस मिट्टी जाँच से पूरा है। "
+            "यूरिया, डीएपी, एसएसपी या एमओपी की बोरी नहीं बनती। चूना और बोरॉन मिट्टी कार्ड से हैं, फसल की खुराक नहीं।"
+        )
+        short = f"No NPK bags. Soil test covers {float(T)} q/ha."
+        short_hi = f"एनपीके बोरी नहीं। मिट्टी जाँच {float(T)} क्विंटल/हेक्टेयर पूरा करती है।"
     ratio_k = fk if fk > 0 else D("1")
     return {
         "crop": crop_key,
+        "stcr_applied": True,
+        "bags_due": bags_due,
+        "coverage_note": note,
+        "coverage_note_hi": note_hi,
+        "coverage_short": short,
+        "coverage_short_hi": short_hi,
         "target_yield_q_ha": float(T),
         "area": area_meta,
         "nutrients_kg_ha": {"n": _dec(fn, "0.01"), "p2o5": _dec(fp, "0.01"), "k2o": _dec(fk, "0.01")},
@@ -201,29 +314,16 @@ def compute_stcr_fertilizer(
             "total_inr": _rupee(cost_ssp),
         },
         "ssp_extra_inr": _rupee(cost_ssp) - _rupee(cost_dap),
-        "lime": {
-            "required": lime,
-            "placement": "BAU Ranchi furrow lime, 4.0 q/ha in the seed furrow at sowing",
-            "q_per_ha": 4.0 if lime else 0,
-            "bags_50kg": _dec(lime_bags, "0.01"),
-            "kg": _dec(lime_kg, "0.1"),
-        },
-        "boron": {
-            "required": b_rate > 0,
-            "b_kg_ha": float(b_rate),
-            "borax_kg": _dec(borax_kg, "0.1"),
-            "note": "Borax at 10.5% B" if b_rate else "Soil boron is at or above 0.50 mg/kg",
-        },
-        "plot_npk_ratio": {
+        "lime": lime_row,
+        "boron": boron_row,
+        "plot_npk_ratio": None
+        if not bags_due
+        else {
             "n": _dec(fn / ratio_k, "0.01"),
             "p2o5": _dec(fp / ratio_k, "0.01"),
             "k2o": 1.0,
         },
         "national_npk_skew": NATIONAL_NPK_SKEW,
         "prices_inr": {"urea_45kg": 266.50, "dap_50kg": 1350, "ssp_50kg": 480, "mop_50kg": 1700, "npk_12_32_16_bag_kg": 50},
-        "splits": [
-            {"stage": "Basal", "dat": 0, "n_fraction": 0.50, "also": "Full P2O5 and K2O"},
-            {"stage": "Active tillering", "dat": 25, "n_fraction": 0.25, "also": "Weather-gate this topdressing"},
-            {"stage": "Panicle initiation", "dat": 50, "n_fraction": 0.25, "also": "Weather-gate this topdressing"},
-        ],
+        "splits": _splits(crop_key, bags_due),
     }

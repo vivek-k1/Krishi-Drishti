@@ -299,6 +299,39 @@ def test_ensemble_exceedance_and_delta_t():
     assert stull_wet_bulb(30, 60) < 30
 
 
+def test_niger_soil_cover_does_not_use_rice_splits():
+    plan = _baid_plan(crop="niger", target_yield_q_ha=4.5)
+    assert plan["stcr_applied"] is True
+    assert plan["bags_due"] is False
+    assert plan["plot_npk_ratio"] is None
+    assert "urea" in plan["coverage_note"].lower()
+    assert "4.5" in plan["coverage_short"]
+    stages = " ".join(split["stage"].lower() for split in plan["splits"])
+    assert "panicle" not in stages
+    assert "tillering" not in stages
+    assert plan["lime"]["bags_50kg"] == 4.86
+    rice = _baid_plan()
+    assert rice["bags_due"] is True
+    assert rice["dap_plan"]["total_inr"] == 4028
+    assert any(split["stage"] == "Panicle initiation" for split in rice["splits"])
+
+
+def test_soybean_withholds_the_rice_equation():
+    plan = _baid_plan(crop="soybean", target_yield_q_ha=22)
+    assert plan["stcr_applied"] is False
+    assert plan["bags_due"] is False
+    assert plan["dap_plan"]["total_inr"] is None
+    assert plan["lime"]["required"] is True
+    soy = recommend_crop_contingency(0, "Baid", "maharashtra")
+    assert soy["primary_crop"] == "soybean"
+    pests = surveillance({"night_temp_c": 24, "rh": 95, "leaf_wetness_h": 12}, crop="niger")
+    assert all("blast" not in alert["pest"].lower() for alert in pests["alerts"])
+    niger = evaluate_harvest_ev(quintals=2, price_per_qtl=9000, crop="niger")
+    text = " ".join(item["text"].lower() for item in niger["checklist"])
+    assert "panicle" not in text
+    assert "happy seeder" not in text
+
+
 def test_state_scale_unit_cost():
     state = seasonal_cost("state")
     assert state["voice"] == 11.75

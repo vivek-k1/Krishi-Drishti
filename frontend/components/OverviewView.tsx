@@ -9,12 +9,7 @@ import { Num } from "./ui";
 
 const FieldMap = dynamic(() => import("./FieldMap").then((mod) => mod.FieldMap), { ssr: false });
 
-const tiles = [
-  { src: "/photos/leaf-tile.jpg", en: "Leaf", hi: "पत्ती" },
-  { src: "/photos/soil.jpg", en: "Soil", hi: "मिट्टी" },
-  { src: "/photos/sprout.jpg", en: "Sprout", hi: "अंकुर" },
-  { src: "/photos/rice.jpg", en: "Rice", hi: "धान" },
-];
+const tilePhotos = ["/photos/leaf-tile.jpg", "/photos/soil.jpg", "/photos/sprout.jpg", "/photos/rice.jpg"];
 
 export function OverviewView({
   data,
@@ -25,6 +20,10 @@ export function OverviewView({
   onSpeak,
   plot,
   onChange,
+  onReset,
+  kept,
+  onKeep,
+  onClearKeep,
 }: {
   data: any;
   lang: Lang;
@@ -34,6 +33,10 @@ export function OverviewView({
   onSpeak: () => void;
   plot: PlotInput;
   onChange: (patch: Partial<PlotInput>) => void;
+  onReset: () => void;
+  kept: any;
+  onKeep: () => void;
+  onClearKeep: () => void;
 }) {
   const [grid, setGrid] = useState(false);
   const [sqm, setSqm] = useState(0);
@@ -43,7 +46,20 @@ export function OverviewView({
   const harvest = data.harvest;
   const irr = data.irrigation?.next;
   const place = String(data.plot.name).split(",")[0].split("—")[0].trim();
-  const protectedPct = Number(harvest.protected_pct) || 0;
+  const protectedPct = harvest.protected_pct === null || harvest.protected_pct === undefined ? null : Number(harvest.protected_pct);
+  const zone = plot.region === "punjab" ? "Punjab · Zone VI" : plot.region === "maharashtra" ? "Maharashtra · Zone IX" : "Dhanbad · BI-4";
+  const control = mode === "kisan" ? "field mt-1 min-h-12 w-full rounded-2xl border border-[#E3E8E0] bg-white px-2 text-sm" : "field mt-1 h-9 w-full rounded-2xl border border-[#E3E8E0] bg-white px-2 text-[13px]";
+  const facts = [
+    { en: "Area", hi: "क्षेत्रफल", value: `${num(data.plot.area?.hectares, 2)} ha` },
+    { en: "pH", hi: "पीएच", value: num(data.shc?.ph, 1) },
+    { en: "Onset", hi: "विलंब", value: `${data.plot.onset_delay_weeks} wk` },
+    { en: "Soil N", hi: "नाइट्रोजन", value: `${num(data.shc?.n, 0)} kg/ha` },
+  ];
+  const bagLine = data.fertilizer.bags_due
+    ? null
+    : lang === "hi"
+      ? data.fertilizer.coverage_short_hi || data.fertilizer.coverage_note_hi
+      : data.fertilizer.coverage_short || data.fertilizer.coverage_note;
 
   return (
     <div>
@@ -51,7 +67,7 @@ export function OverviewView({
         <div className="lg:col-span-5 lg:row-start-1">
           <p className="flex items-center gap-2 text-xs text-[#3d8f45]">
             <span className="h-1.5 w-1.5 rounded-sm bg-[#7ED321]" />
-            {tx(lang, "Dhanbad · Zone BI-4", "धनबाद · क्षेत्र BI-4")}
+            {zone}
           </p>
           <h1 className="mt-3 text-[44px] font-semibold leading-[0.95] tracking-tight text-[#1A1F1C] sm:text-[56px]">
             {place}
@@ -59,11 +75,45 @@ export function OverviewView({
             {data.plot.toposequence} {data.plot.crop}
           </h1>
           <p className="mt-4 max-w-md text-sm leading-6 text-[#5E6B63]">{gateText(forecast, lang, "advice")}</p>
+          <div className="mt-4 grid max-w-md grid-cols-2 gap-2">
+            <label className="text-[11px] text-[#6A756E]">
+              {tx(lang, "Zone", "क्षेत्र")}
+              <select className={control} value={plot.region} onChange={(event) => onChange({ region: event.target.value, crop_override: null })}>
+                <option value="dhanbad">Dhanbad · BI-4</option>
+                <option value="punjab">Punjab · Zone VI</option>
+                <option value="maharashtra">Maharashtra · Zone IX</option>
+              </select>
+            </label>
+            <label className="text-[11px] text-[#6A756E]">
+              {tx(lang, "Land", "भूमि")}
+              <select className={control} value={plot.toposequence} onChange={(event) => onChange({ toposequence: event.target.value as PlotInput["toposequence"] })}>
+                <option value="Tanr">Tanr</option>
+                <option value="Baid">Baid</option>
+                <option value="Don">Don</option>
+              </select>
+            </label>
+            <label className="text-[11px] text-[#6A756E]">
+              {tx(lang, "Sowing", "बुवाई")}
+              <input className={control} type="date" value={plot.sowing_date || ""} onChange={(event) => onChange({ sowing_date: event.target.value || null })} />
+            </label>
+            <label className="text-[11px] text-[#6A756E]">
+              {tx(lang, "Mandi ₹/qtl", "मंडी ₹/क्विंटल")}
+              <input className={`num ${control}`} type="number" min={0} placeholder="MSP" value={plot.mandi_price_per_qtl ?? ""} onChange={(event) => onChange({ mandi_price_per_qtl: event.target.value ? Number(event.target.value) : null })} />
+            </label>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" onClick={onReset} className="min-h-12 rounded-full bg-[#1B4332] px-4 text-sm text-white">
+              {tx(lang, "Baid rice example", "बैद धान उदाहरण")}
+            </button>
+            <button type="button" onClick={onKeep} className="min-h-12 rounded-full bg-white px-4 text-sm text-[#1A1F1C]">
+              {tx(lang, "Keep this plan", "यह योजना रखें")}
+            </button>
+          </div>
         </div>
 
         <div className="relative lg:col-span-4 lg:col-start-5 lg:row-span-2 lg:row-start-1">
-          <div className="pointer-events-none absolute left-1/2 top-8 h-64 w-64 -translate-x-1/2 rounded-full bg-[#c6f58a]/80 blur-3xl" />
-          <img src="/photos/hero-leaf.jpg" alt="" className="relative z-10 mx-auto h-[440px] w-auto max-w-full object-contain mix-blend-multiply" />
+          <div className="pointer-events-none absolute left-1/2 top-10 h-72 w-72 -translate-x-1/2 rounded-full bg-[#c6f58a]/55 blur-[64px]" />
+          <img src="/photos/hero-leaf.png?v=3" alt="" className="leaf-photo relative z-10 mx-auto h-[440px] w-auto max-w-full object-contain" />
           <p className="absolute left-0 top-[46%] z-20 hidden text-sm text-[#3c4a42] lg:block">
             <span className="num text-base text-[#1A1F1C]">{irr ? `${num(irr.dr_mm, 1)} mm` : "—"}</span>
             <br />
@@ -81,32 +131,20 @@ export function OverviewView({
         </div>
 
         <section className="rounded-3xl border border-white/80 bg-white/80 p-4 shadow-[0_18px_50px_rgba(30,50,30,0.08)] backdrop-blur-md lg:col-span-4 lg:row-start-2">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-medium text-[#1A1F1C]">{tx(lang, "Urea window", "यूरिया खिड़की")}</h2>
-            <span className="text-[#8AA092]">···</span>
-          </div>
+          <h2 className="text-sm font-medium text-[#1A1F1C]">{tx(lang, "Urea window", "यूरिया खिड़की")}</h2>
           <div className="mt-3 flex w-fit gap-1 rounded-full bg-[#eef3ea] p-1 text-[11px]">
             <span className="rounded-full bg-white px-2.5 py-1 shadow-sm">24h · {pct(forecast.p_24h_ge_25, 0)}</span>
             <span className="px-2.5 py-1 text-[#6A756E]">48h · {pct(forecast.p_48h_ge_45, 0)}</span>
           </div>
-          <p className="mt-4 text-2xl font-semibold tracking-tight text-[#1A1F1C]">
-            {place}
-            <span className="ml-2 align-middle text-xs font-medium text-[#3d8f45]">+{num(protectedPct, 0)}%</span>
-          </p>
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#e7eee4]">
-            <div className="h-full rounded-full bg-gradient-to-r from-[#e4ef6a] via-[#8ed44a] to-[#2f9e44]" style={{ width: `${Math.max(8, Math.min(100, protectedPct))}%` }} />
-          </div>
-          <p className="mt-2 text-xs text-[#5E6B63]">
-            {tx(lang, "Protected if cut now", "अभी काटने पर सुरक्षा")} <span className="num text-[#1A1F1C]">{num(protectedPct, 1)}%</span>
-          </p>
-          <p className="mt-4 text-sm font-medium text-[#1A1F1C]">{tx(lang, "Land", "भूमि")}</p>
+          <p className="mt-4 text-sm leading-6 text-[#1A1F1C]">{gateText(forecast, lang, "title")}</p>
+          <p className="mt-4 text-sm font-medium text-[#1A1F1C]">{tx(lang, "This plot", "यह खेत")}</p>
           <div className="mt-2 grid grid-cols-2 gap-2">
-            {tiles.map((tile) => (
-              <div key={tile.en} className="flex items-center gap-2 rounded-2xl bg-[#f4f7f2] p-2">
-                <img src={tile.src} alt="" className="h-10 w-10 rounded-xl object-cover" />
+            {facts.map((fact, index) => (
+              <div key={fact.en} className="flex items-center gap-2 rounded-2xl bg-[#f4f7f2] p-2">
+                <img src={tilePhotos[index]} alt="" className="h-10 w-10 rounded-xl object-cover" />
                 <span>
-                  <span className="block text-xs text-[#1A1F1C]">{tx(lang, tile.en, tile.hi)}</span>
-                  <span className="num block text-[10px] text-[#6A756E]">{data.plot.toposequence}</span>
+                  <span className="block text-xs text-[#1A1F1C]">{tx(lang, fact.en, fact.hi)}</span>
+                  <span className="num block text-[10px] text-[#6A756E]">{fact.value}</span>
                 </span>
               </div>
             ))}
@@ -124,9 +162,15 @@ export function OverviewView({
           <div className="px-4 pb-4">
             <p className="num text-[40px] leading-none tracking-tight text-[#1A1F1C]">{inr(harvest.protected_inr)}</p>
             <p className="mt-2 text-xs text-[#5E6B63]">
-              DAP <Num>{inr(data.fertilizer.dap_plan.total_inr)}</Num>
-              {" · SSP "}
-              <Num>{inr(data.fertilizer.ssp_plan.total_inr)}</Num>
+              {bagLine ? (
+                bagLine
+              ) : (
+                <>
+                  DAP <Num>{inr(data.fertilizer.dap_plan.total_inr)}</Num>
+                  {" · SSP "}
+                  <Num>{inr(data.fertilizer.ssp_plan.total_inr)}</Num>
+                </>
+              )}
             </p>
             {mode === "kisan" ? (
               <button type="button" onClick={onSpeak} className="mt-4 min-h-12 w-full rounded-2xl bg-[#1F7A32] text-sm text-white">
@@ -160,6 +204,16 @@ export function OverviewView({
         </section>
       </div>
 
+      {kept ? (
+        <section className="mt-4 grid gap-3 md:grid-cols-2">
+          <PlanSnap title={tx(lang, "Now", "अभी")} snap={data} lang={lang} />
+          <PlanSnap title={tx(lang, "Kept", "रखी हुई")} snap={kept} lang={lang} />
+          <button type="button" onClick={onClearKeep} className="min-h-12 text-left text-sm text-[#1F7A32] md:col-span-2">
+            {tx(lang, "Clear the kept plan", "रखी योजना हटाएँ")}
+          </button>
+        </section>
+      ) : null}
+
       {showMap ? (
         <section className="mt-4 overflow-hidden rounded-3xl border border-white/80 bg-white shadow-[0_18px_50px_rgba(30,50,30,0.08)]">
           <div className="flex items-center justify-between px-4 py-3">
@@ -184,7 +238,7 @@ export function OverviewView({
         <details className="mt-4 rounded-3xl bg-white/70 p-4 shadow-[0_18px_50px_rgba(30,50,30,0.06)]">
           <summary className="cursor-pointer text-sm font-medium text-[#1A1F1C]">{tx(lang, "Adjust this plot", "इस खेत को बदलें")}</summary>
           <div className="mt-3">
-            <SimulatorBar plot={plot} lang={lang} onChange={onChange} />
+            <SimulatorBar plot={plot} lang={lang} onChange={onChange} hideIdentity />
           </div>
         </details>
       ) : (
@@ -196,10 +250,30 @@ export function OverviewView({
   );
 }
 
-function Ring({ percent, label }: { percent: number; label: string }) {
+function PlanSnap({ title, snap, lang }: { title: string; snap: any; lang: Lang }) {
+  const fert = snap.fertilizer;
+  const bags = fert.bags_due
+    ? `DAP ${inr(fert.dap_plan.total_inr)} · SSP ${inr(fert.ssp_plan.total_inr)}`
+    : lang === "hi"
+      ? fert.coverage_short_hi || fert.coverage_note_hi
+      : fert.coverage_short || fert.coverage_note;
+  return (
+    <article className="rounded-3xl bg-white/80 p-4">
+      <p className="text-xs text-[#6A756E]">{title}</p>
+      <p className="mt-1 text-sm font-medium text-[#1A1F1C]">
+        {snap.plot.toposequence} {snap.plot.crop}
+        {snap.plot.worked_example ? ` · ${tx(lang, "worked example", "उदाहरण")}` : ""}
+      </p>
+      <p className="num mt-2 text-2xl text-[#1A1F1C]">{inr(snap.harvest.protected_inr)}</p>
+      <p className="mt-2 text-xs leading-5 text-[#5E6B63]">{bags}</p>
+    </article>
+  );
+}
+
+function Ring({ percent, label }: { percent: number | null; label: string }) {
   const r = 62;
   const c = 2 * Math.PI * r;
-  const shown = Math.max(0, Math.min(100, percent));
+  const shown = percent === null ? 0 : Math.max(0, Math.min(100, percent));
   const dash = (shown / 100) * c;
   return (
     <div className="w-[210px] text-center">
@@ -226,7 +300,7 @@ function Ring({ percent, label }: { percent: number; label: string }) {
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="num text-4xl font-medium text-[#67b32a]">{num(shown, 0)}%</span>
+          <span className="num text-4xl font-medium text-[#67b32a]">{percent === null ? "—" : `${num(shown, 0)}%`}</span>
           <span className="mt-1 text-xs text-[#6A756E]">{label}</span>
         </div>
       </div>

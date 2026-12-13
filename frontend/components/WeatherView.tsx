@@ -33,8 +33,8 @@ export function WeatherView({ data, lang, mode }: { data: any; lang: Lang; mode:
                 <XAxis dataKey="date" tick={axisTick} />
                 <YAxis tick={axisTick} unit=" mm" />
                 <Tooltip contentStyle={tipStyle} />
-                <Line dataKey="p90" name="P90 mm" stroke="#0369A1" dot={false} strokeWidth={1.5} />
-                <Line dataKey="p10" name="P10 mm" stroke="#0369A1" dot={false} strokeDasharray="4 3" />
+                <Line dataKey="p90" name="P90 mm" stroke="#1F7A32" dot={false} strokeWidth={1.5} />
+                <Line dataKey="p10" name="P10 mm" stroke="#9A5B13" dot={false} strokeDasharray="4 3" />
                 <Bar dataKey="p50" name="Median mm" fill="#14452F" />
               </ComposedChart>
             </ResponsiveContainer>

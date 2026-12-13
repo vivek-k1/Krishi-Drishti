@@ -109,7 +109,7 @@ export function FieldMap({
           id: "h3-line",
           type: "line",
           source: "h3",
-          paint: { "line-color": "#1D4ED8", "line-width": 1.2, "line-opacity": 0.85 },
+          paint: { "line-color": "#1F7A32", "line-width": 1.2, "line-opacity": 0.85 },
         });
         map.addSource("plots", {
           type: "geojson",

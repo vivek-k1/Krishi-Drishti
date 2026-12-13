@@ -22,6 +22,9 @@ export function TopBar({
   onView,
   onMode,
   onLang,
+  online,
+  queued,
+  telemetry,
 }: {
   mode: Mode;
   lang: Lang;
@@ -29,6 +32,9 @@ export function TopBar({
   onView: (id: ViewId) => void;
   onMode: (mode: Mode) => void;
   onLang: (lang: Lang) => void;
+  online: boolean;
+  queued: number;
+  telemetry: { calls?: number; sarvam?: boolean } | null;
 }) {
   const shown = mode === "kisan" ? items.filter((item) => kisanIds.includes(item.id)) : items;
   return (
@@ -37,10 +43,23 @@ export function TopBar({
         <span className="grid h-9 w-9 place-items-center rounded-2xl bg-[#1F7A32] text-white shadow-sm">
           <Leaf size={16} strokeWidth={1.5} />
         </span>
-        <span className="text-[15px] font-semibold tracking-tight text-[#1A1F1C]">KrishiDrishti</span>
+        <span>
+          <span className="block text-[15px] font-semibold tracking-tight text-[#1A1F1C]">KrishiDrishti</span>
+          <span className="block text-[10px] leading-4 text-[#6A756E]">
+            {online ? tx(lang, "Online", "ऑनलाइन") : tx(lang, "Offline", "ऑफलाइन")}
+            {queued ? ` · ${queued} ${tx(lang, "queued", "कतार")}` : ""}
+            {" · "}
+            {telemetry?.calls ? `${telemetry.calls} ${tx(lang, "model calls", "मॉडल कॉल")}` : tx(lang, "No model call", "कोई मॉडल कॉल नहीं")}
+            {" · "}
+            {telemetry?.sarvam ? "Sarvam" : tx(lang, "Text voice", "पाठ आवाज़")}
+          </span>
+        </span>
       </div>
       <nav className="order-3 flex w-full justify-center lg:order-none lg:w-auto">
-        <div className="flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-white/75 p-1 shadow-[0_10px_30px_rgba(30,50,30,0.08)] backdrop-blur-md">
+        <div className="nav-dew flex max-w-full gap-0.5 overflow-x-auto rounded-full p-1 backdrop-blur-md">
+          <span className="nav-dew__drop" aria-hidden />
+          <span className="nav-dew__drop" aria-hidden />
+          <span className="nav-dew__drop" aria-hidden />
           {shown.map((item) => {
             const active = view === item.id;
             return (
@@ -48,9 +67,13 @@ export function TopBar({
                 key={item.id}
                 type="button"
                 onClick={() => onView(item.id)}
-                className={`${mode === "kisan" ? "min-h-12" : "h-9"} shrink-0 rounded-full px-3.5 text-[13px] ${active ? "bg-white font-medium text-[#1A1F1C] shadow-sm" : "text-[#6A756E] hover:text-[#1A1F1C]"}`}
+                className={`nav-dew__item ${mode === "kisan" ? "min-h-12" : "h-9"} shrink-0 rounded-full px-3.5 text-[13px] ${active ? "is-active font-medium text-[#1A1F1C]" : "text-[#6A756E] hover:text-[#1A1F1C]"}`}
               >
-                {tx(lang, item.en, item.hi)}
+                {tx(
+                  lang,
+                  mode === "kisan" && item.id === "overview" ? "Today" : item.en,
+                  mode === "kisan" && item.id === "overview" ? "आज" : item.hi,
+                )}
               </button>
             );
           })}

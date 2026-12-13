@@ -151,7 +151,7 @@ def evaluate_harvest_ev(
         "breakeven_pct": float((p_star * 100).quantize(D("0.1"), rounding=ROUND_HALF_UP)),
         "decision": "harvest_now" if ev_now >= ev_wait else "wait",
         "curve": _curve(gross, ev_now, storm_net),
-        "checklist": logistics_checklist(moisture),
+        "checklist": logistics_checklist(moisture, crop),
     }
 
 
@@ -165,16 +165,31 @@ def _curve(gross: Decimal, ev_now: Decimal, storm_net: Decimal) -> list[dict]:
     return rows
 
 
-def logistics_checklist(moisture_target: str) -> list[dict]:
-    return [
-        {"id": "drain", "phase": "pre", "text": "Drain the field 14 days before the maturity cut so the panicle can dry standing."},
-        {"id": "watch", "phase": "pre", "text": "Walk the plot: hard grain, flag-leaf dry-down, and no green shoulders on the panicle."},
+def logistics_checklist(moisture_target: str, crop: str = "rice") -> list[dict]:
+    shared_tail = [
         {"id": "cut", "phase": "harvest", "text": "Cut and thresh in a clear 48-hour window. Do not leave bundles in a storm path."},
         {"id": "tirpal", "phase": "post", "text": f"Dry in a thin layer on 200 GSM HDPE tirpal to {moisture_target}."},
         {"id": "turn", "phase": "post", "text": "Turn the grain twice a day. A heap on bare earth re-wets from below."},
         {"id": "bag", "phase": "post", "text": "Bag only after the moisture target. Mark lots for PACS or mandi, not a mixed heap."},
-        {"id": "chc", "phase": "post", "text": "Book a Happy Seeder or Super Seeder through the CHC. SMAM covers about 40–50% of the implement subsidy."},
-        {"id": "residue", "phase": "post", "text": "Spread residue for the seeder. Do not burn the straw."},
+    ]
+    if crop == "rice":
+        return [
+            {"id": "drain", "phase": "pre", "text": "Drain the field 14 days before the maturity cut so the panicle can dry standing."},
+            {"id": "watch", "phase": "pre", "text": "Walk the plot: hard grain, flag-leaf dry-down, and no green shoulders on the panicle."},
+            *shared_tail,
+            {"id": "chc", "phase": "post", "text": "Book a Happy Seeder or Super Seeder through the CHC. SMAM covers about 40–50% of the implement subsidy."},
+            {"id": "residue", "phase": "post", "text": "Spread the paddy straw for the seeder. Do not burn it."},
+        ]
+    if crop == "wheat":
+        return [
+            {"id": "watch", "phase": "pre", "text": "Walk the plot: hard grain, a dry peduncle, and no green shoulders on the ear."},
+            *shared_tail,
+            {"id": "residue", "phase": "post", "text": "Leave the wheat straw spread for the next sowing. Do not burn it."},
+        ]
+    return [
+        {"id": "watch", "phase": "pre", "text": f"Walk the {crop} plot for hard seed or grain and a dry canopy."},
+        *shared_tail,
+        {"id": "residue", "phase": "post", "text": "Leave the residue for the next sowing. Do not burn it."},
     ]
 
 
@@ -190,6 +205,23 @@ def kharif_temperature_series(days: int = 120) -> list[tuple[float, float]]:
 
 
 def build_phenology(crop: str = "rice", cloud_fraction: float = 0.35) -> dict:
+    if crop not in GDD_BASE:
+        return {
+            "crop": crop,
+            "withheld": True,
+            "series": [],
+            "gdd_base_c": None,
+            "gdd_cap_c": GDD_CAP,
+            "gdd_target": None,
+            "gdd_final": None,
+            "source": "withheld",
+            "satellite_note": f"No degree-day base is loaded for {crop}. The rice curve is not substituted.",
+            "cloud_fraction": cloud_fraction,
+            "sar_fallback": False,
+            "sar_note": "",
+            "maturity_window_days": [],
+            "maturity_window_length": 0,
+        }
     base_days = kharif_temperature_series()
     gdd_rows = cumulative_gdd(base_days, crop)
     target = GDD_TARGET.get(crop, 1700)
