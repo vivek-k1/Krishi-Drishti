@@ -56,7 +56,16 @@ export function TopBar({
         </span>
       </div>
       <nav className="order-3 flex w-full justify-center lg:order-none lg:w-auto">
-        <div className="nav-dew flex max-w-full gap-0.5 overflow-x-auto rounded-full p-1 backdrop-blur-md">
+        <div className="nav-dew flex max-w-full gap-0.5 overflow-x-auto rounded-full p-1">
+          <svg width="0" height="0" className="absolute" aria-hidden>
+            <filter id="nav-water-refract" x="-20%" y="-20%" width="140%" height="140%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.018 0.04" numOctaves="2" seed="3" result="noise">
+                <animate attributeName="baseFrequency" dur="14s" values="0.016 0.035;0.022 0.05;0.016 0.035" repeatCount="indefinite" />
+              </feTurbulence>
+              <feDisplacementMap in="SourceGraphic" in2="noise" scale="18" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+          </svg>
+          <span className="nav-dew__glass" aria-hidden />
           <span className="nav-dew__drop" aria-hidden />
           <span className="nav-dew__drop" aria-hidden />
           <span className="nav-dew__drop" aria-hidden />
@@ -67,7 +76,7 @@ export function TopBar({
                 key={item.id}
                 type="button"
                 onClick={() => onView(item.id)}
-                className={`nav-dew__item ${mode === "kisan" ? "min-h-12" : "h-9"} shrink-0 rounded-full px-3.5 text-[13px] ${active ? "is-active font-medium text-[#1A1F1C]" : "text-[#6A756E] hover:text-[#1A1F1C]"}`}
+                className={`nav-dew__item ${mode === "kisan" ? "min-h-12" : "h-9"} shrink-0 rounded-full px-3.5 text-[13px] ${active ? "is-active font-medium text-[#1A1F1C]" : "text-[#5E6B63] hover:text-[#1A1F1C]"}`}
               >
                 {tx(
                   lang,
