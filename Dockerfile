@@ -2,7 +2,7 @@ FROM node:22-bookworm-slim AS web
 
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./
-RUN npm ci
+RUN npm ci --ignore-scripts
 COPY frontend ./
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
