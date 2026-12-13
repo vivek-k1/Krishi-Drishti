@@ -2,15 +2,26 @@ export function Num({ children, className = "" }: { children: React.ReactNode; c
   return <span className={`num ${className}`}>{children}</span>;
 }
 
+export function WaterShell({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <section className={`water-card rounded-3xl ${className}`}>
+      <span className="water-card__glass" aria-hidden />
+      <span className="water-card__drop" aria-hidden />
+      <span className="water-card__drop" aria-hidden />
+      <div className="water-card__body">{children}</div>
+    </section>
+  );
+}
+
 export function Panel({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <section className="rounded-3xl border border-white/80 bg-white/80 p-5 shadow-[0_18px_50px_rgba(30,50,30,0.08)] backdrop-blur-md">
+    <WaterShell className="p-5">
       <header className="mb-4 flex items-center justify-between gap-3">
         <h2 className="text-sm font-medium tracking-tight text-[#1A1F1C]">{title}</h2>
         {action}
       </header>
       {children}
-    </section>
+    </WaterShell>
   );
 }
 

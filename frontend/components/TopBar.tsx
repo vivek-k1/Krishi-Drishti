@@ -1,6 +1,5 @@
 "use client";
 
-import { Leaf } from "lucide-react";
 import { tx } from "@/lib/format";
 import type { Lang, Mode, ViewId } from "@/lib/types";
 
@@ -39,32 +38,19 @@ export function TopBar({
   const shown = mode === "kisan" ? items.filter((item) => kisanIds.includes(item.id)) : items;
   return (
     <header className="relative z-20 flex flex-wrap items-center justify-between gap-3 px-5 py-4 lg:px-8">
-      <div className="flex items-center gap-2">
-        <span className="grid h-9 w-9 place-items-center rounded-2xl bg-[#1F7A32] text-white shadow-sm">
-          <Leaf size={16} strokeWidth={1.5} />
-        </span>
-        <span>
-          <span className="block text-[15px] font-semibold tracking-tight text-[#1A1F1C]">KrishiDrishti</span>
-          <span className="block text-[10px] leading-4 text-[#6A756E]">
-            {online ? tx(lang, "Online", "ऑनलाइन") : tx(lang, "Offline", "ऑफलाइन")}
-            {queued ? ` · ${queued} ${tx(lang, "queued", "कतार")}` : ""}
-            {" · "}
-            {telemetry?.calls ? `${telemetry.calls} ${tx(lang, "model calls", "मॉडल कॉल")}` : tx(lang, "No model call", "कोई मॉडल कॉल नहीं")}
-            {" · "}
-            {telemetry?.sarvam ? "Sarvam" : tx(lang, "Text voice", "पाठ आवाज़")}
-          </span>
-        </span>
+      <div className="min-w-0">
+        <img src="/brand/logo.png" alt="KrishiDrishti" className="h-9 w-auto max-w-[210px] object-contain object-left sm:h-11 sm:max-w-[260px]" />
+        <p className="mt-1 max-w-[260px] truncate text-[10px] leading-4 text-[#6A756E]">
+          {online ? tx(lang, "Online", "ऑनलाइन") : tx(lang, "Offline", "ऑफलाइन")}
+          {queued ? ` · ${queued} ${tx(lang, "queued", "कतार")}` : ""}
+          {" · "}
+          {telemetry?.calls ? `${telemetry.calls} ${tx(lang, "model calls", "मॉडल कॉल")}` : tx(lang, "No model call", "कोई मॉडल कॉल नहीं")}
+          {" · "}
+          {telemetry?.sarvam ? "Sarvam" : tx(lang, "Text voice", "पाठ आवाज़")}
+        </p>
       </div>
       <nav className="order-3 flex w-full justify-center lg:order-none lg:w-auto">
         <div className="nav-dew flex max-w-full gap-0.5 overflow-x-auto rounded-full p-1">
-          <svg width="0" height="0" className="absolute" aria-hidden>
-            <filter id="nav-water-refract" x="-20%" y="-20%" width="140%" height="140%">
-              <feTurbulence type="fractalNoise" baseFrequency="0.018 0.04" numOctaves="2" seed="3" result="noise">
-                <animate attributeName="baseFrequency" dur="14s" values="0.016 0.035;0.022 0.05;0.016 0.035" repeatCount="indefinite" />
-              </feTurbulence>
-              <feDisplacementMap in="SourceGraphic" in2="noise" scale="18" xChannelSelector="R" yChannelSelector="G" />
-            </filter>
-          </svg>
           <span className="nav-dew__glass" aria-hidden />
           <span className="nav-dew__drop" aria-hidden />
           <span className="nav-dew__drop" aria-hidden />
@@ -76,7 +62,7 @@ export function TopBar({
                 key={item.id}
                 type="button"
                 onClick={() => onView(item.id)}
-                className={`nav-dew__item ${mode === "kisan" ? "min-h-12" : "h-9"} shrink-0 rounded-full px-3.5 text-[13px] ${active ? "is-active font-medium text-[#1A1F1C]" : "text-[#5E6B63] hover:text-[#1A1F1C]"}`}
+                className={`nav-dew__item ${mode === "kisan" ? "min-h-12" : "h-9"} shrink-0 rounded-full px-3.5 text-[13px] ${active ? "is-active font-medium" : "text-[#3d5a6e] hover:text-[#16324a]"}`}
               >
                 {tx(
                   lang,

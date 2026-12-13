@@ -5,7 +5,7 @@ import { useState } from "react";
 import { gateText, inr, num, pct, tx } from "@/lib/format";
 import type { Lang, Mode, PlotInput } from "@/lib/types";
 import { SimulatorBar } from "./SimulatorBar";
-import { Num } from "./ui";
+import { Num, WaterShell } from "./ui";
 
 const FieldMap = dynamic(() => import("./FieldMap").then((mod) => mod.FieldMap), { ssr: false });
 
@@ -130,17 +130,17 @@ export function OverviewView({
           <Ring percent={protectedPct} label={tx(lang, "Protected", "सुरक्षा")} />
         </div>
 
-        <section className="rounded-3xl border border-white/80 bg-white/80 p-4 shadow-[0_18px_50px_rgba(30,50,30,0.08)] backdrop-blur-md lg:col-span-4 lg:row-start-2">
+        <WaterShell className="p-4 lg:col-span-4 lg:row-start-2">
           <h2 className="text-sm font-medium text-[#1A1F1C]">{tx(lang, "Urea window", "यूरिया खिड़की")}</h2>
-          <div className="mt-3 flex w-fit gap-1 rounded-full bg-[#eef3ea] p-1 text-[11px]">
-            <span className="rounded-full bg-white px-2.5 py-1 shadow-sm">24h · {pct(forecast.p_24h_ge_25, 0)}</span>
+          <div className="mt-3 flex w-fit gap-1 rounded-full bg-[#eef3ea]/80 p-1 text-[11px]">
+            <span className="rounded-full bg-white/90 px-2.5 py-1 shadow-sm">24h · {pct(forecast.p_24h_ge_25, 0)}</span>
             <span className="px-2.5 py-1 text-[#6A756E]">48h · {pct(forecast.p_48h_ge_45, 0)}</span>
           </div>
           <p className="mt-4 text-sm leading-6 text-[#1A1F1C]">{gateText(forecast, lang, "title")}</p>
           <p className="mt-4 text-sm font-medium text-[#1A1F1C]">{tx(lang, "This plot", "यह खेत")}</p>
           <div className="mt-2 grid grid-cols-2 gap-2">
             {facts.map((fact, index) => (
-              <div key={fact.en} className="flex items-center gap-2 rounded-2xl bg-[#f4f7f2] p-2">
+              <div key={fact.en} className="flex items-center gap-2 rounded-2xl bg-white/45 p-2">
                 <img src={tilePhotos[index]} alt="" className="h-10 w-10 rounded-xl object-cover" />
                 <span>
                   <span className="block text-xs text-[#1A1F1C]">{tx(lang, fact.en, fact.hi)}</span>
@@ -149,9 +149,9 @@ export function OverviewView({
               </div>
             ))}
           </div>
-        </section>
+        </WaterShell>
 
-        <section className="overflow-hidden rounded-3xl border border-white/80 bg-white/75 shadow-[0_18px_50px_rgba(30,50,30,0.08)] backdrop-blur-md lg:col-span-4 lg:col-start-9 lg:row-start-2">
+        <WaterShell className="lg:col-span-4 lg:col-start-9 lg:row-start-2">
           <div className="flex items-start justify-between p-4">
             <div>
               <p className="text-xs text-[#6A756E]">{tx(lang, "Harvest", "कटाई")}</p>
@@ -178,12 +178,12 @@ export function OverviewView({
               </button>
             ) : null}
           </div>
-        </section>
+        </WaterShell>
 
-        <section className="rounded-3xl border border-white/80 bg-white/80 p-4 shadow-[0_18px_50px_rgba(30,50,30,0.08)] backdrop-blur-md lg:col-span-6 lg:col-start-4">
+        <WaterShell className="p-4 lg:col-span-6 lg:col-start-4">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-sm font-medium text-[#1A1F1C]">{tx(lang, "Spray window", "स्प्रे खिड़की")}</h2>
-            <span className="rounded-full bg-[#e8f6df] px-2 py-1 text-[11px] text-[#1F7A32]">{data.spray?.next_open?.status || "—"}</span>
+            <span className="rounded-full bg-[#e8f6df]/90 px-2 py-1 text-[11px] text-[#1F7A32]">{data.spray?.next_open?.status || "—"}</span>
           </div>
           <p className="mt-2 text-xs leading-5 text-[#5E6B63]">{lang === "hi" ? data.spray?.next_open?.reason_hi : data.spray?.next_open?.reason}</p>
           <div className="mt-3 flex gap-1">
@@ -201,7 +201,7 @@ export function OverviewView({
             </button>
             <span className="text-[11px] text-[#6A756E]">{gateText(scenario, lang, "title")}</span>
           </div>
-        </section>
+        </WaterShell>
       </div>
 
       {kept ? (
@@ -215,7 +215,7 @@ export function OverviewView({
       ) : null}
 
       {showMap ? (
-        <section className="mt-4 overflow-hidden rounded-3xl border border-white/80 bg-white shadow-[0_18px_50px_rgba(30,50,30,0.08)]">
+        <WaterShell className="mt-4">
           <div className="flex items-center justify-between px-4 py-3">
             <p className="text-sm font-medium">{data.plot.name}</p>
             <button type="button" className="text-xs text-[#5E6B63]" onClick={() => setGrid((value) => !value)}>
@@ -231,16 +231,18 @@ export function OverviewView({
               </button>
             ) : null}
           </div>
-        </section>
+        </WaterShell>
       ) : null}
 
       {mode === "agronomist" ? (
-        <details className="mt-4 rounded-3xl bg-white/70 p-4 shadow-[0_18px_50px_rgba(30,50,30,0.06)]">
-          <summary className="cursor-pointer text-sm font-medium text-[#1A1F1C]">{tx(lang, "Adjust this plot", "इस खेत को बदलें")}</summary>
-          <div className="mt-3">
-            <SimulatorBar plot={plot} lang={lang} onChange={onChange} hideIdentity />
-          </div>
-        </details>
+        <WaterShell className="mt-4 p-4">
+          <details>
+            <summary className="cursor-pointer text-sm font-medium text-[#1A1F1C]">{tx(lang, "Adjust this plot", "इस खेत को बदलें")}</summary>
+            <div className="mt-3">
+              <SimulatorBar plot={plot} lang={lang} onChange={onChange} hideIdentity />
+            </div>
+          </details>
+        </WaterShell>
       ) : (
         <button type="button" onClick={onSpeak} className="mt-4 min-h-12 w-full rounded-3xl bg-[#1F7A32] text-sm text-white lg:hidden">
           {tx(lang, "Speak", "बोलें")}
@@ -258,7 +260,7 @@ function PlanSnap({ title, snap, lang }: { title: string; snap: any; lang: Lang 
       ? fert.coverage_short_hi || fert.coverage_note_hi
       : fert.coverage_short || fert.coverage_note;
   return (
-    <article className="rounded-3xl bg-white/80 p-4">
+    <WaterShell className="p-4">
       <p className="text-xs text-[#6A756E]">{title}</p>
       <p className="mt-1 text-sm font-medium text-[#1A1F1C]">
         {snap.plot.toposequence} {snap.plot.crop}
@@ -266,7 +268,7 @@ function PlanSnap({ title, snap, lang }: { title: string; snap: any; lang: Lang 
       </p>
       <p className="num mt-2 text-2xl text-[#1A1F1C]">{inr(snap.harvest.protected_inr)}</p>
       <p className="mt-2 text-xs leading-5 text-[#5E6B63]">{bags}</p>
-    </article>
+    </WaterShell>
   );
 }
 

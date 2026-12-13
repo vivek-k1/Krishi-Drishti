@@ -14,7 +14,17 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className={`${sans.variable} ${devanagari.variable} ${mono.variable} font-sans antialiased`}>{children}</body>
+      <body className={`${sans.variable} ${devanagari.variable} ${mono.variable} font-sans antialiased`}>
+        <svg width="0" height="0" className="absolute" aria-hidden>
+          <filter id="nav-water-refract" x="-20%" y="-20%" width="140%" height="140%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.018 0.04" numOctaves="2" seed="3" result="noise">
+              <animate attributeName="baseFrequency" dur="14s" values="0.016 0.035;0.022 0.05;0.016 0.035" repeatCount="indefinite" />
+            </feTurbulence>
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="18" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </svg>
+        {children}
+      </body>
     </html>
   );
 }
